@@ -46,7 +46,8 @@ var ACTORS = [
 ];
 
 /* Bills: 16 = 4 categories x 4. b01-b08 are from the delivered prototype;
-   b09-b16 were authored implementation-side in the same schema (see
+   b09-b16 were authored implementation-side in the same schema (the design
+   doc gives no bill list; user-confirmed 2026-12-14 — see
    IMPLEMENTATION_NOTES.md). deltaByFaction is in percentage points applied
    to that faction's yes ratio; rebelWeight scales rebellion risk. */
 var BILLS = [
@@ -173,7 +174,8 @@ function createGame(rng) {
 }
 
 /* Begin the next session: drift, then either a no-confidence motion
-   (implementation-side rule: cabinetSupport <= 30 at session start)
+   (implementation-side rule, user-confirmed 2026-12-14:
+   cabinetSupport <= 30 at session start)
    or the next bill from the queue. */
 function startSession(state) {
   if (state.status !== "running") return state;
