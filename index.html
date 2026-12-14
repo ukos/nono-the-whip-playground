@@ -103,8 +103,8 @@
   #end-title { font-size: 30px; font-weight: 800; }
   #end-reason { font-size: 15px; line-height: 1.8; color: #dbe2f5; }
   .end-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
-  .music-btn { position: absolute; top: 12px; right: 12px; width: 44px; min-height: 44px; text-align: center; font-size: 18px; padding: 6px; z-index: 5; }
-  #screen-title .music-btn { position: absolute; }
+  .sfx-btn { position: absolute; top: 12px; right: 12px; width: auto; min-height: 40px; text-align: center; font-size: 12px; padding: 6px 10px; z-index: 5; white-space: nowrap; }
+  #screen-title .sfx-btn { position: absolute; }
 </style>
 </head>
 <body>
@@ -112,7 +112,7 @@
 
   <!-- ================= TITLE ================= -->
   <section id="screen-title" class="screen on">
-    <button id="btn-music-title" class="music-btn" aria-label="音楽のオン・オフ">♪</button>
+    <button id="btn-sfx-title" class="sfx-btn" aria-label="効果音のオン・オフ">効果音 ON</button>
     <img class="logo" src="assets/the-whip-logo.jpg" alt="THE WHIP ― Twelve Sessions">
     <div class="title-btns">
       <button id="btn-start" class="primary">はじめる</button>
@@ -128,7 +128,7 @@
       <span>財政余力 <b id="hud-fiscal">100</b></span>
       <span>重要法案の否決 <b id="hud-keyfail">0</b>／2</span>
       <span class="spacer"></span>
-      <button id="btn-music-game" class="small-btn">♪ オン</button>
+      <button id="btn-sfx-game" class="small-btn">効果音 ON</button>
       <button id="btn-quit" class="small-btn">タイトルへ</button>
     </div>
     <div class="hud" style="gap:6px">
@@ -201,78 +201,37 @@ Object.assign(SFX_FILES, {
   fail: ["error_001.mp3"]
 });
 
-/* ===== 音声：AudioContext はタップの中でだけ生成する ===== */
-let musicOn = localStorage.getItem("thewhip-music-on") !== "0";
-let AC = null, master = null, bgmGain = null, bgmTimer = null, audioStarted = false;
+/* ===== 音声：BGMなし・効果音のみ（KNOT TOWN と同じ方式。ユーザー決定 2026-12-14）
+   AudioContext はタップの中でだけ生成する ===== */
+const SFX_KEY = "coalition:sfx";
+let AC = null, master = null;
 
+function sfxOn() { return localStorage.getItem(SFX_KEY) !== "off"; }
 function ensureAudio() {
   if (!AC) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return false;
     AC = new Ctx();
     master = AC.createGain();
-    master.gain.value = musicOn ? 1 : 0;
+    master.gain.value = 1;
     master.connect(AC.destination);
-    bgmGain = AC.createGain(); bgmGain.gain.value = 0.16; bgmGain.connect(master);
     sfxInit(AC, master, "assets/sfx/");
   }
   if (AC.state === "suspended") AC.resume();
   return true;
 }
-function playSfx(name) { if (!musicOn) return; if (ensureAudio()) sfx(name); }
-
-/* 簡素なシンセパッドによる BGM（仮実装。詳細は IMPLEMENTATION_NOTES.md） */
-const BGM_CHORDS = [
-  [110.00, 164.81, 261.63], [87.31, 130.81, 220.00],
-  [98.00, 146.83, 246.94],  [110.00, 164.81, 329.63]
-];
-let bgmStep = 0;
-function bgmTick() {
-  if (!AC || !musicOn) return;
-  const chord = BGM_CHORDS[bgmStep % BGM_CHORDS.length]; bgmStep++;
-  const t = AC.currentTime;
-  for (const f of chord) {
-    const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter();
-    o.type = "triangle"; o.frequency.value = f;
-    fl.type = "lowpass"; fl.frequency.value = 900;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05, t + 0.4);
-    g.gain.setValueAtTime(0.05, t + 2.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.9);
-    o.connect(fl); fl.connect(g); g.connect(bgmGain);
-    o.start(t); o.stop(t + 4.0);
-  }
+function playSfx(name) { if (!sfxOn()) return; if (ensureAudio()) sfx(name); }
+function paintSfx() {
+  const label = sfxOn() ? "効果音 ON" : "効果音 OFF";
+  $("btn-sfx-title").textContent = label;
+  $("btn-sfx-game").textContent = label;
 }
-function startBgm() {
-  if (!ensureAudio()) return;
-  audioStarted = true;
-  if (bgmTimer) return;
-  bgmTick();
-  bgmTimer = setInterval(bgmTick, 4000);
+function toggleSfx() {
+  localStorage.setItem(SFX_KEY, sfxOn() ? "off" : "on");
+  paintSfx();
 }
-function renderMusicBtns() {
-  $("btn-music-title").textContent = musicOn ? "♪" : "―";
-  $("btn-music-title").style.opacity = musicOn ? "1" : ".5";
-  $("btn-music-game").textContent = musicOn ? "♪ オン" : "♪ オフ";
-}
-function toggleMusic() {
-  musicOn = !musicOn;
-  localStorage.setItem("thewhip-music-on", musicOn ? "1" : "0");
-  if (master) master.gain.value = musicOn ? 1 : 0;  /* ♪オフで BGM・効果音とも停止（標準仕様） */
-  if (musicOn) startBgm();
-  renderMusicBtns();
-}
-$("btn-music-title").addEventListener("click", (e) => { e.stopPropagation(); ensureAudio(); toggleMusic(); playSfx("toggle"); });
-$("btn-music-game").addEventListener("click", () => { ensureAudio(); toggleMusic(); playSfx("toggle"); });
-
-/* タイトル画面：BGM オン時は最初のタップで音楽だけを開始し、そのタップではボタンを動作させない */
-document.addEventListener("click", (e) => {
-  if (!$("screen-title").classList.contains("on")) return;
-  if (!musicOn || audioStarted) return;
-  if (e.target.closest("#btn-music-title")) return;
-  startBgm();
-  e.preventDefault(); e.stopPropagation();
-}, true);
+$("btn-sfx-title").addEventListener("click", (e) => { e.stopPropagation(); ensureAudio(); toggleSfx(); playSfx("toggle"); });
+$("btn-sfx-game").addEventListener("click", () => { ensureAudio(); toggleSfx(); playSfx("toggle"); });
 
 /* ===== ゲーム状態と保存（保存キー coalition_save_v1 = C.SAVE_KEY） ===== */
 let state = null;
@@ -455,7 +414,7 @@ $("btn-next").addEventListener("click", () => {
   saveGame(); render();
 });
 
-renderMusicBtns();
+paintSfx();
 refreshContinueBtn();
 </script>
 </body>
