@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>THE WHIP ― Twelve Sessions</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/the-whip-icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/the-whip-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/the-whip-icon-180.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background: #0d1220; color: #eef1f8; overflow-x: hidden;
+  }
+  #app { max-width: 480px; margin: 0 auto; min-height: 100dvh; position: relative; }
+  .screen { display: none; min-height: 100dvh; flex-direction: column; }
+  .screen.on { display: flex; }
+
+  /* ---------- title ---------- */
+  #screen-title {
+    background: linear-gradient(rgba(8,10,22,.45), rgba(8,10,22,.82)), url("assets/coalition-bg-corridor.jpg") center/cover no-repeat;
+    align-items: center; justify-content: center; padding: 32px 24px; gap: 18px; text-align: center;
+  }
+  #screen-title img.logo { width: min(78vw, 340px); height: auto; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  .title-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+
+  /* ---------- buttons (uniform) ---------- */
+  button {
+    font: inherit; color: inherit; background: #1c2745; border: 1px solid #3a4a7d;
+    border-radius: 10px; min-height: 52px; padding: 10px 14px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+    font-size: 16px; width: 100%;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .38; cursor: default; }
+  button.primary { background: #8a6d1f; border-color: #d9b64a; color: #fff8e1; font-weight: 700; text-align: center; }
+  button.center { text-align: center; }
+  button.sel { outline: 2px solid #d9b64a; background: #2a3a68; }
+  .small-btn { min-height: 40px; font-size: 13px; width: auto; padding: 6px 10px; text-align: center; }
+
+  /* ---------- game ---------- */
+  #screen-game { background: linear-gradient(rgba(10,13,26,.88), rgba(10,13,26,.94)), url("assets/coalition-bg-chamber.jpg") center/cover fixed no-repeat; padding: 10px 12px 20px; gap: 10px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; background: rgba(16,22,42,.9); border: 1px solid #2c3a63; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .hud b { color: #ffd968; }
+  .hud .spacer { flex: 1; }
+  .bar { height: 8px; background: #232c4a; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #b98a1e, #ffd968); }
+  .card { background: rgba(16,22,42,.92); border: 1px solid #2c3a63; border-radius: 12px; padding: 12px; }
+  .bill-card { display: flex; gap: 12px; align-items: flex-start; }
+  .caticon { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 8px; background-image: url("assets/coalition-icons.jpg"); background-size: 400% 100%; background-repeat: no-repeat; }
+  .bill-title { font-size: 19px; font-weight: 700; line-height: 1.35; }
+  .bill-meta { font-size: 12px; color: #aebadd; margin-top: 4px; }
+  .badge-key { display: inline-block; background: #7d1f1f; color: #ffd9d9; border: 1px solid #c05252; font-size: 11px; padding: 1px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+  .badge-noconf { background: #5b1f7d; border-color: #9a52c0; color: #ecd9ff; }
+
+  .vote-meter { margin-top: 4px; }
+  .vote-meter .num { font-size: 15px; }
+  .vote-meter .num b { font-size: 22px; color: #ffd968; }
+  .meter-track { position: relative; height: 14px; background: #232c4a; border-radius: 7px; margin-top: 6px; }
+  .meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: linear-gradient(90deg, #38618f, #5ea0e0); }
+  .meter-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ffd968; }
+  .meter-line span { position: absolute; top: -15px; left: -12px; font-size: 10px; color: #ffd968; white-space: nowrap; }
+
+  .factions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .faction { background: rgba(16,22,42,.92); border: 1px solid #2c3a63; border-radius: 12px; padding: 9px; cursor: pointer; text-align: left; width: 100%; min-height: 0; white-space: normal; }
+  .faction.sel { outline: 2px solid #d9b64a; }
+  .faction .fname { font-size: 14px; font-weight: 700; }
+  .faction .fseats { font-size: 11px; color: #aebadd; }
+  .faction .fyes { font-size: 12px; color: #9fc6ff; margin-top: 2px; }
+  .members { display: flex; gap: 5px; margin: 7px 0 5px; }
+  .member { flex: 1; text-align: center; min-width: 0; }
+  .portrait { width: 100%; aspect-ratio: 1; border-radius: 7px; background-image: url("assets/coalition-portraits.jpg"); background-size: 400% 300%; background-repeat: no-repeat; border: 1px solid #3a4a7d; }
+  .member .mname { font-size: 10px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .member .mrole { font-size: 9px; color: #8e9ac0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .axes { margin-top: 5px; display: flex; flex-direction: column; gap: 2px; }
+  .axis { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #aebadd; }
+  .axis .lab { flex: 0 0 26px; }
+  .axis .bar { flex: 1; height: 5px; }
+  .axis .val { flex: 0 0 20px; text-align: right; color: #dbe2f5; }
+
+  .sec-title { font-size: 13px; color: #aebadd; margin: 2px 0 -2px; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .actions button .adesc { display: block; font-size: 11px; color: #aebadd; white-space: normal; margin-top: 2px; }
+  .result-big { font-size: 24px; font-weight: 800; text-align: center; padding: 6px 0; }
+  .result-big.pass { color: #7fe0a0; } .result-big.fail { color: #ff8f8f; }
+  .breakdown { font-size: 13px; line-height: 1.9; }
+  #log { max-height: 180px; overflow-y: auto; font-size: 12px; line-height: 1.7; color: #c6cfe8; }
+  #log div { border-bottom: 1px dashed rgba(90,110,170,.25); padding: 3px 0; }
+
+  /* ---------- end ---------- */
+  #screen-end { align-items: center; justify-content: center; text-align: center; padding: 32px 24px; gap: 16px;
+    background: linear-gradient(rgba(8,10,22,.72), rgba(8,10,22,.9)), url("assets/coalition-bg-chamber.jpg") center/cover no-repeat; }
+  #end-title { font-size: 30px; font-weight: 800; }
+  #end-reason { font-size: 15px; line-height: 1.8; color: #dbe2f5; }
+  .end-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+  .music-btn { position: absolute; top: 12px; right: 12px; width: 44px; min-height: 44px; text-align: center; font-size: 18px; padding: 6px; z-index: 5; }
+  #screen-title .music-btn { position: absolute; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= TITLE ================= -->
+  <section id="screen-title" class="screen on">
+    <button id="btn-music-title" class="music-btn" aria-label="音楽のオン・オフ">♪</button>
+    <img class="logo" src="assets/the-whip-logo.jpg" alt="THE WHIP ― Twelve Sessions">
+    <div class="title-btns">
+      <button id="btn-start" class="primary">はじめる</button>
+      <button id="btn-continue" class="center" style="display:none">つづきから</button>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="screen-game" class="screen">
+    <div class="hud">
+      <span>第<b id="hud-session">1</b>会期 ／ 12</span>
+      <span>内閣支持率 <b id="hud-support">52</b></span>
+      <span>財政余力 <b id="hud-fiscal">100</b></span>
+      <span>重要法案の否決 <b id="hud-keyfail">0</b>／2</span>
+      <span class="spacer"></span>
+      <button id="btn-music-game" class="small-btn">♪ オン</button>
+      <button id="btn-quit" class="small-btn">タイトルへ</button>
+    </div>
+    <div class="hud" style="gap:6px">
+      <span style="flex:0 0 auto">支持率の推移にご注意ください（30以下で不信任案が提出されます）</span>
+    </div>
+
+    <div class="card bill-card">
+      <div id="bill-icon" class="caticon"></div>
+      <div style="flex:1; min-width:0">
+        <div id="bill-title" class="bill-title">法案</div>
+        <div id="bill-meta" class="bill-meta"></div>
+        <div class="vote-meter">
+          <div class="num">賛成見込み <b id="vote-expected">0</b> 議席 ／ 可決ライン 51</div>
+          <div class="meter-track">
+            <div id="meter-fill" class="meter-fill" style="width:0%"></div>
+            <div class="meter-line" style="left:51%"><span>51</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">会派（タップで根回しの対象を選択）</div>
+    <div id="factions" class="factions"></div>
+
+    <div id="lobby-area">
+      <div class="sec-title">根回し（1会期に1つ）</div>
+      <div id="actions" class="actions" style="margin-top:6px"></div>
+      <button id="btn-vote" class="primary" style="margin-top:10px" disabled>採決する</button>
+    </div>
+
+    <div id="result-area" class="card" style="display:none">
+      <div id="result-big" class="result-big"></div>
+      <div id="result-breakdown" class="breakdown"></div>
+      <button id="btn-next" class="primary" style="margin-top:10px">次の会期へ</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:4px">議事録</div>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <!-- ================= END ================= -->
+  <section id="screen-end" class="screen">
+    <div id="end-title"></div>
+    <div id="end-reason"></div>
+    <div id="end-stats" class="breakdown"></div>
+    <div class="end-btns">
+      <button id="btn-again" class="primary">もう一度はじめる</button>
+      <button id="btn-end-title" class="center">タイトルへ</button>
+    </div>
+  </section>
+
+</div>
+<script src="nono-sfx.js"></script>
+<script src="game-core.js"></script>
+<script>
+"use strict";
+const C = window.WhipCore;
+const $ = (id) => document.getElementById(id);
+
+/* ===== 効果音（nono-sfx 標準部品） ===== */
+Object.assign(SFX_FILES, {
+  tap: ["click_001.mp3"],
+  select: ["select_001.mp3"],
+  toggle: ["toggle_001.mp3"],
+  back: ["back_001.mp3"],
+  decide: ["confirmation_001.mp3"],
+  pass: ["confirmation_002.mp3"],
+  fail: ["error_001.mp3"]
+});
+
+/* ===== 音声：AudioContext はタップの中でだけ生成する ===== */
+let musicOn = localStorage.getItem("thewhip-music-on") !== "0";
+let AC = null, master = null, bgmGain = null, bgmTimer = null, audioStarted = false;
+
+function ensureAudio() {
+  if (!AC) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    AC = new Ctx();
+    master = AC.createGain();
+    master.gain.value = musicOn ? 1 : 0;
+    master.connect(AC.destination);
+    bgmGain = AC.createGain(); bgmGain.gain.value = 0.16; bgmGain.connect(master);
+    sfxInit(AC, master, "assets/sfx/");
+  }
+  if (AC.state === "suspended") AC.resume();
+  return true;
+}
+function playSfx(name) { if (!musicOn) return; if (ensureAudio()) sfx(name); }
+
+/* 簡素なシンセパッドによる BGM（仮実装。詳細は IMPLEMENTATION_NOTES.md） */
+const BGM_CHORDS = [
+  [110.00, 164.81, 261.63], [87.31, 130.81, 220.00],
+  [98.00, 146.83, 246.94],  [110.00, 164.81, 329.63]
+];
+let bgmStep = 0;
+function bgmTick() {
+  if (!AC || !musicOn) return;
+  const chord = BGM_CHORDS[bgmStep % BGM_CHORDS.length]; bgmStep++;
+  const t = AC.currentTime;
+  for (const f of chord) {
+    const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter();
+    o.type = "triangle"; o.frequency.value = f;
+    fl.type = "lowpass"; fl.frequency.value = 900;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.4);
+    g.gain.setValueAtTime(0.05, t + 2.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.9);
+    o.connect(fl); fl.connect(g); g.connect(bgmGain);
+    o.start(t); o.stop(t + 4.0);
+  }
+}
+function startBgm() {
+  if (!ensureAudio()) return;
+  audioStarted = true;
+  if (bgmTimer) return;
+  bgmTick();
+  bgmTimer = setInterval(bgmTick, 4000);
+}
+function renderMusicBtns() {
+  $("btn-music-title").textContent = musicOn ? "♪" : "―";
+  $("btn-music-title").style.opacity = musicOn ? "1" : ".5";
+  $("btn-music-game").textContent = musicOn ? "♪ オン" : "♪ オフ";
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  localStorage.setItem("thewhip-music-on", musicOn ? "1" : "0");
+  if (master) master.gain.value = musicOn ? 1 : 0;  /* ♪オフで BGM・効果音とも停止（標準仕様） */
+  if (musicOn) startBgm();
+  renderMusicBtns();
+}
+$("btn-music-title").addEventListener("click", (e) => { e.stopPropagation(); ensureAudio(); toggleMusic(); playSfx("toggle"); });
+$("btn-music-game").addEventListener("click", () => { ensureAudio(); toggleMusic(); playSfx("toggle"); });
+
+/* タイトル画面：BGM オン時は最初のタップで音楽だけを開始し、そのタップではボタンを動作させない */
+document.addEventListener("click", (e) => {
+  if (!$("screen-title").classList.contains("on")) return;
+  if (!musicOn || audioStarted) return;
+  if (e.target.closest("#btn-music-title")) return;
+  startBgm();
+  e.preventDefault(); e.stopPropagation();
+}, true);
+
+/* ===== ゲーム状態と保存（保存キー coalition_save_v1 = C.SAVE_KEY） ===== */
+let state = null;
+let selTarget = null, selAction = null;
+
+function saveGame() {
+  if (state && state.status === "running") {
+    try { localStorage.setItem(C.SAVE_KEY, C.serialize(state)); } catch (e) {}
+  } else {
+    try { localStorage.removeItem(C.SAVE_KEY); } catch (e) {}
+  }
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(C.SAVE_KEY);
+    return raw ? C.deserialize(raw) : null;
+  } catch (e) { return null; }
+}
+function refreshContinueBtn() {
+  $("btn-continue").style.display = loadSave() ? "" : "none";
+}
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
+  $(id).classList.add("on");
+  window.scrollTo(0, 0);
+}
+
+/* ===== 描画 ===== */
+const CAT_ICON_IDX = { budget: 1, deregulation: 2, welfare: 0, security: 3 };
+const ALIGN_LABEL = { ruling: "与党中核", coalition: "連立パートナー", outside: "閣外協力", opposition: "野党第一党" };
+const AXES = [["wrath", "反発"], ["fear", "警戒"], ["respect", "信頼"], ["loyalty", "忠誠"], ["ambition", "野心"]];
+
+function portraitStyle(actorIdx) {
+  const col = actorIdx % 4, row = Math.floor(actorIdx / 4);
+  return "background-position:" + (col * 33.333) + "% " + (row * 50) + "%";
+}
+function currentBill() { return state.currentIsNoConfidence ? null : C.billById(state.currentBillId); }
+
+function render() {
+  if (!state) return;
+  $("hud-session").textContent = Math.min(state.session, 12);
+  $("hud-support").textContent = state.cabinetSupport;
+  $("hud-fiscal").textContent = state.fiscalRoom;
+  $("hud-keyfail").textContent = state.failedKeyBills;
+
+  const bill = currentBill();
+  const exp = C.expectedYesSeats(state, bill);
+  if (state.currentIsNoConfidence) {
+    $("bill-icon").style.backgroundPosition = (3 * 33.333) + "% 0";
+    $("bill-title").innerHTML = "内閣不信任案" + '<span class="badge-key badge-noconf">内閣の命運</span>';
+    $("bill-meta").textContent = "賛成（内閣支持）が51議席に届かなければ、不信任案が可決され政権は終わります。";
+  } else {
+    $("bill-icon").style.backgroundPosition = (CAT_ICON_IDX[bill.category] * 33.333) + "% 0";
+    $("bill-title").innerHTML = bill.title + (bill.isKeyBill ? '<span class="badge-key">重要法案</span>' : "");
+    $("bill-meta").textContent = "分野：" + C.CATEGORIES[bill.category] + "　世論の基礎支持：" + bill.baseSupport;
+  }
+  $("vote-expected").textContent = exp.total;
+  $("meter-fill").style.width = Math.min(100, exp.total) + "%";
+
+  /* factions */
+  const wrap = $("factions"); wrap.innerHTML = "";
+  C.FACTIONS.forEach((f) => {
+    const members = state.actors.filter(a => a.factionId === f.id);
+    const card = document.createElement("button");
+    card.className = "faction" + (selTarget === f.id ? " sel" : "");
+    let membersHtml = "";
+    for (const m of members) {
+      const idx = C.ACTORS.findIndex(a => a.id === m.id);
+      membersHtml += '<div class="member"><div class="portrait" style="' + portraitStyle(idx) + '"></div>' +
+        '<div class="mname">' + m.name + '</div><div class="mrole">' + m.role + "</div></div>";
+    }
+    let axesHtml = "";
+    for (const [key, lab] of AXES) {
+      const avg = Math.round(members.reduce((s, a) => s + a.stats[key], 0) / members.length);
+      axesHtml += '<div class="axis"><span class="lab">' + lab + '</span><span class="bar"><i style="width:' + avg + '%"></i></span><span class="val">' + avg + "</span></div>";
+    }
+    card.innerHTML = '<div class="fname">' + f.name + '</div>' +
+      '<div class="fseats">' + ALIGN_LABEL[f.alignment] + "・" + f.seats + "議席</div>" +
+      '<div class="members">' + membersHtml + "</div>" + axesHtml +
+      '<div class="fyes">賛成見込み ' + exp[f.id] + " 議席</div>";
+    card.addEventListener("click", () => {
+      if (state.phase !== "lobby") return;
+      selTarget = (selTarget === f.id) ? null : f.id;
+      playSfx("select"); render();
+    });
+    wrap.appendChild(card);
+  });
+
+  /* actions */
+  const awrap = $("actions"); awrap.innerHTML = "";
+  for (const [id, act] of Object.entries(C.ACTIONS)) {
+    const b = document.createElement("button");
+    b.className = (selAction === id ? "sel" : "");
+    let label = act.name;
+    if (id === "district_grant") label += "（財政余力 " + act.cost + " を消費）";
+    if (!act.needsTarget) label += "（対象なし）";
+    b.innerHTML = label + '<span class="adesc">' + act.desc + "</span>";
+    if (id === "district_grant" && state.fiscalRoom < act.cost) b.disabled = true;
+    b.addEventListener("click", () => { selAction = id; playSfx("select"); render(); });
+    awrap.appendChild(b);
+  }
+  const act = selAction ? C.ACTIONS[selAction] : null;
+  $("btn-vote").disabled = !(act && (!act.needsTarget || selTarget) && state.phase === "lobby");
+  $("btn-vote").textContent = state.currentIsNoConfidence ? "不信任案の採決をする" : "根回しを行い、採決する";
+
+  $("lobby-area").style.display = state.phase === "lobby" ? "" : "none";
+
+  /* result */
+  if (state.phase === "result" || state.phase === "ended") {
+    const v = state.lastVote;
+    $("result-area").style.display = "";
+    const big = $("result-big");
+    if (v.noConfidence) {
+      big.textContent = v.passed ? "不信任案 否決" : "不信任案 可決";
+      big.className = "result-big " + (v.passed ? "pass" : "fail");
+    } else {
+      big.textContent = v.passed ? "可決" : "否決";
+      big.className = "result-big " + (v.passed ? "pass" : "fail");
+    }
+    let lines = "賛成 " + v.total + " 議席（可決ライン 51）<br>";
+    for (const f of C.FACTIONS) lines += f.name + "：" + v.perFaction[f.id] + "／" + f.seats + " 議席<br>";
+    lines += "内閣支持率：" + state.cabinetSupport + "　可決した法案：" + state.passedBills.length + " 本";
+    $("result-breakdown").innerHTML = lines;
+    $("btn-next").textContent = state.status !== "running" ? "結果を見る" : "次の会期へ";
+  } else {
+    $("result-area").style.display = "none";
+  }
+
+  /* log (latest first) */
+  $("log").innerHTML = state.log.slice().reverse().map(l => "<div>" + l + "</div>").join("");
+}
+
+/* ===== 進行 ===== */
+function newGame() {
+  state = C.createGame(Math.random);
+  C.startSession(state);
+  selTarget = null; selAction = null;
+  saveGame(); show("screen-game"); render();
+}
+function resumeGame() {
+  const s = loadSave();
+  if (!s) return;
+  state = s; selTarget = null; selAction = null;
+  show("screen-game"); render();
+}
+function showEnd() {
+  const win = state.status === "victory";
+  $("end-title").textContent = win ? "政権維持" : "政権崩壊";
+  $("end-title").style.color = win ? "#7fe0a0" : "#ff8f8f";
+  const reasons = {
+    FULL_TERM_COMPLETED: "全12会期を乗り切り、連立政権は任期を全うしました。",
+    KEY_BILL_REJECTED_TWICE: "重要法案の否決が2回に達し、政権は維持できなくなりました。",
+    NO_CONFIDENCE_PASSED: "内閣不信任案が可決されました。内閣は総辞職します。"
+  };
+  $("end-reason").textContent = reasons[state.endReason] || "";
+  $("end-stats").innerHTML = "可決した法案：" + state.passedBills.length + " 本　／　到達した会期：第" + state.session + "会期　／　最終支持率：" + state.cabinetSupport;
+  show("screen-end");
+  refreshContinueBtn();
+}
+
+$("btn-start").addEventListener("click", () => { ensureAudio(); playSfx("decide"); newGame(); });
+$("btn-continue").addEventListener("click", () => { ensureAudio(); playSfx("decide"); resumeGame(); });
+$("btn-again").addEventListener("click", () => { ensureAudio(); playSfx("decide"); newGame(); });
+$("btn-end-title").addEventListener("click", () => { playSfx("back"); show("screen-title"); refreshContinueBtn(); });
+$("btn-quit").addEventListener("click", () => { playSfx("back"); saveGame(); show("screen-title"); refreshContinueBtn(); });
+$("btn-vote").addEventListener("click", () => {
+  if (!selAction) return;
+  ensureAudio();
+  if (C.applyAction(state, selAction, selTarget)) playSfx("tap");
+  const v = C.resolveVote(state, Math.random);
+  if (v) playSfx(v.passed ? "pass" : "fail");
+  selTarget = null; selAction = null;
+  saveGame(); render();
+});
+$("btn-next").addEventListener("click", () => {
+  playSfx("decide");
+  if (state.status !== "running") { showEnd(); return; }
+  C.startSession(state);
+  saveGame(); render();
+});
+
+renderMusicBtns();
+refreshContinueBtn();
+</script>
+</body>
+</html>
