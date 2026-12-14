@@ -115,7 +115,7 @@
     <button id="btn-sfx-title" class="sfx-btn" aria-label="効果音のオン・オフ">効果音 ON</button>
     <img class="logo" src="assets/the-whip-logo.jpg" alt="THE WHIP ― Twelve Sessions">
     <div class="title-btns">
-      <button id="btn-start" class="primary">はじめる</button>
+      <button id="btn-start" class="primary center">はじめから</button>
       <button id="btn-continue" class="center" style="display:none">つづきから</button>
     </div>
   </section>
@@ -393,7 +393,16 @@ function showEnd() {
   refreshContinueBtn();
 }
 
-$("btn-start").addEventListener("click", () => { ensureAudio(); playSfx("decide"); newGame(); });
+$("btn-start").addEventListener("click", () => {
+  ensureAudio();
+  if (loadSave()) {
+    if (!confirm("セーブデータがあります。「はじめから」を選ぶと、今のデータは消えてしまいます。よろしいですか？")) return;
+    if (!confirm("本当に消してよろしいですか？　消したデータは元に戻せません。")) return;
+    if (!confirm("最終確認です。セーブデータを消して、はじめから始めますか？")) return;
+    try { localStorage.removeItem(C.SAVE_KEY); } catch (e) {}
+  }
+  playSfx("decide"); newGame();
+});
 $("btn-continue").addEventListener("click", () => { ensureAudio(); playSfx("decide"); resumeGame(); });
 $("btn-again").addEventListener("click", () => { ensureAudio(); playSfx("decide"); newGame(); });
 $("btn-end-title").addEventListener("click", () => { playSfx("back"); show("screen-title"); refreshContinueBtn(); });
