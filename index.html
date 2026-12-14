@@ -29,7 +29,7 @@
   /* ---------- title ---------- */
   #screen-title {
     background: linear-gradient(rgba(8,10,22,.45), rgba(8,10,22,.82)), url("assets/coalition-bg-corridor.jpg") center/cover no-repeat;
-    align-items: center; justify-content: center; padding: 32px 24px; gap: 18px; text-align: center;
+    align-items: center; justify-content: center; padding: calc(32px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); gap: 18px; text-align: center;
   }
   #screen-title img.logo { width: min(78vw, 340px); height: auto; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
   .title-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
@@ -49,7 +49,7 @@
   .small-btn { min-height: 40px; font-size: 13px; width: auto; padding: 6px 10px; text-align: center; }
 
   /* ---------- game ---------- */
-  #screen-game { background: linear-gradient(rgba(10,13,26,.88), rgba(10,13,26,.94)), url("assets/coalition-bg-chamber.jpg") center/cover fixed no-repeat; padding: 10px 12px 20px; gap: 10px; }
+  #screen-game { background: linear-gradient(rgba(10,13,26,.88), rgba(10,13,26,.94)), url("assets/coalition-bg-chamber.jpg") center/cover fixed no-repeat; padding: calc(10px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom)); gap: 10px; }
   .hud { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; background: rgba(16,22,42,.9); border: 1px solid #2c3a63; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
   .hud b { color: #ffd968; }
   .hud .spacer { flex: 1; }
@@ -98,12 +98,12 @@
   #log div { border-bottom: 1px dashed rgba(90,110,170,.25); padding: 3px 0; }
 
   /* ---------- end ---------- */
-  #screen-end { align-items: center; justify-content: center; text-align: center; padding: 32px 24px; gap: 16px;
+  #screen-end { align-items: center; justify-content: center; text-align: center; padding: calc(32px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); gap: 16px;
     background: linear-gradient(rgba(8,10,22,.72), rgba(8,10,22,.9)), url("assets/coalition-bg-chamber.jpg") center/cover no-repeat; }
   #end-title { font-size: 30px; font-weight: 800; }
   #end-reason { font-size: 15px; line-height: 1.8; color: #dbe2f5; }
   .end-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
-  .sfx-btn { position: absolute; top: 12px; right: 12px; width: auto; min-height: 40px; text-align: center; font-size: 12px; padding: 6px 10px; z-index: 5; white-space: nowrap; }
+  .sfx-btn { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: auto; min-height: 40px; text-align: center; font-size: 12px; padding: 6px 10px; z-index: 5; white-space: nowrap; }
   #screen-title .sfx-btn { position: absolute; }
 </style>
 </head>
